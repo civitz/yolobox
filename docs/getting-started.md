@@ -66,7 +66,7 @@ How it fits together:
 - `--gitlab-proxy` is not set up for Windows: it looks for a `glab` login inside WSL, not in Windows.
 - Config comes from your Windows profile (`%USERPROFILE%\.config\yolobox\config.toml`, `%USERPROFILE%\.claude`, `%USERPROFILE%\.gitconfig`, and so on).
 - API keys such as `ANTHROPIC_API_KEY` and any `YOLOBOX_*` settings set in Windows are forwarded.
-- `--open-bridge` opens URLs in your Windows browser. `--clipboard` uses the Windows clipboard (text).
+- `--open-bridge` opens URLs in your Windows browser. `--clipboard` uses the Windows clipboard, including images.
 - To switch between a Podman machine and a WSL distro, rerun the installer with another `-Distro`. Each has its own yolobox volumes, so agent logins are separate.
 - In a WSL distro that has both Docker and Podman, yolobox picks Docker, as on Linux. Set `runtime = "podman"` in the config to change that.
 - `yolobox upgrade` reruns the installer and pulls the latest image. `yolobox uninstall --force` removes yolobox's config and volumes, then the installation. To remove only the installation, run `install.ps1 -Uninstall`.

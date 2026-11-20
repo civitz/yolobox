@@ -14,6 +14,12 @@ there is no `v0.6.0` tag in this repository.
 - `YOLOBOX_HOST_HOME` points host config lookups (agent config sync, `.gitconfig`, global config, `~` in user paths) at another home without changing `HOME`. The Windows wrapper uses it for the Windows profile.
 - With `--open-bridge`, a yolobox running inside WSL opens URLs in the Windows default browser.
 - With `--clipboard`, a yolobox running inside WSL serves the Windows clipboard (text) through `powershell.exe`, including Claude Code's right-click paste.
+- Clipboard images. The container clipboard shims understand MIME types (`xclip -t TARGETS -o`, `xclip -t image/png -o`, `wl-paste --type image/png`, copying images with `-t image/png -i FILE`), and the bridge has typed endpoints. On Windows, the host side serves screenshots, images copied in apps, and a copied image file (as its own type, or converted to PNG), so Claude Code's Alt+V image paste works in the box. macOS and Linux hosts stay text-only for now.
+- `scripts/claude-clipboard-probe.sh`, run by `make smoke-test`, fails when a Claude Code update changes the clipboard behaviour yolobox relies on.
+
+### Changed
+
+- `--clipboard` mounts yolobox's own copy of the clipboard shims into the box, so they always match the bridge, even with an older image. The shims also answer to `powershell.exe` for Claude Code's right-click paste on Windows, and exit 1 when the clipboard has no data of the requested type, so fallback chains continue.
 
 ### Fixed
 
