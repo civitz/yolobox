@@ -88,3 +88,18 @@ func TestWindowsInstallerInstallsBothScripts(t *testing.T) {
 		t.Error("install.ps1 must install both yolobox.ps1 and itself (yolobox upgrade and uninstall call it)")
 	}
 }
+
+// Every flag that takes a host file must be translated by the wrapper, or a
+// Windows path reaches the Linux binary as a meaningless string.
+func TestWindowsWrapperTranslatesPathArguments(t *testing.T) {
+	script := readWindowsScript(t, "yolobox.ps1")
+	for _, want := range []string{
+		"$specFlags = @('--mount', '--copy-as')",
+		"$pathFlags = @('--customize-file', '--instructions')",
+		"[string]$Arguments[0] -eq 'volume'",
+	} {
+		if !strings.Contains(script, want) {
+			t.Errorf("yolobox.ps1 must contain %q", want)
+		}
+	}
+}

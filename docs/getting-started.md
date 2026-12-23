@@ -62,7 +62,8 @@ yolobox claude
 How it fits together:
 
 - Run yolobox from a folder on a drive letter. `D:\path\to\project` appears in the box as `/mnt/d/path/to/project`. Network shares and `\\wsl$` paths are not supported.
-- Windows paths given to `--mount`, `--copy-as` and `--customize-file` are translated the same way.
+- Windows paths given to `--mount`, `--copy-as`, `--customize-file`, `--instructions` and `yolobox volume backup` / `restore` are translated the same way.
+- `--gitlab-proxy` is not set up for Windows: it looks for a `glab` login inside the Podman machine, not in Windows.
 - Config comes from your Windows profile (`%USERPROFILE%\.config\yolobox\config.toml`, `%USERPROFILE%\.claude`, `%USERPROFILE%\.gitconfig`, and so on).
 - API keys such as `ANTHROPIC_API_KEY` and any `YOLOBOX_*` settings set in Windows are forwarded.
 - `--clipboard` uses the Windows clipboard (text) and `--open-bridge` opens URLs in your Windows browser.

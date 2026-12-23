@@ -8,8 +8,9 @@
     Linux programs in WSL, so nothing compiled runs on Windows itself.
 
     Arguments pass through to yolobox unchanged, except Windows paths given to
-    --mount, --copy-as and --customize-file, which become /mnt/<drive>/...
-    paths. The working directory must be on a drive letter.
+    --mount, --copy-as, --customize-file, --instructions and the volume
+    backup/restore commands, which become /mnt/<drive>/... paths. The working
+    directory must be on a drive letter.
 
     Environment variables:
       YOLOBOX_WSL_DISTRO      WSL distro to run in (default: podman-machine-default)
@@ -71,6 +72,14 @@ function ConvertTo-WslPath([string]$Path) {
     throw "'$Path' is not on a drive letter; UNC, mapped network and \\wsl$ paths are not supported"
 }
 
+# ConvertTo-WslFile translates a file argument: drive paths become /mnt/...,
+# and relative paths such as .\notes.md (what Tab completion produces) get
+# forward slashes.
+function ConvertTo-WslFile([string]$Path) {
+    if ($Path -match '^[A-Za-z]:[\\/]') { return ConvertTo-WslPath $Path }
+    return $Path -replace '\\', '/'
+}
+
 # ConvertTo-WslSpec translates a leading Windows path in a "src:dst[:opts]"
 # value, as taken by --mount and --copy-as.
 function ConvertTo-WslSpec([string]$Spec) {
@@ -79,13 +88,20 @@ function ConvertTo-WslSpec([string]$Spec) {
         if ($Matches[2]) { $suffix = $Matches[2] }
         return (ConvertTo-WslPath $Matches[1]) + $suffix
     }
+    if ($Spec -match '^(\.{1,2}\\[^:]*)(:.*)?$') {
+        $suffix = ''
+        if ($Matches[2]) { $suffix = $Matches[2] }
+        return (ConvertTo-WslFile $Matches[1]) + $suffix
+    }
     return $Spec
 }
 
-# ConvertTo-WslArguments translates the path-valued yolobox flags.
+# ConvertTo-WslArguments translates the path-valued yolobox flags and the
+# archive path of `yolobox volume backup|restore`.
 function ConvertTo-WslArguments([object[]]$Arguments) {
     $specFlags = @('--mount', '--copy-as')
-    $pathFlags = @('--customize-file')
+    $pathFlags = @('--customize-file', '--instructions')
+    $isVolume = $Arguments.Count -gt 0 -and [string]$Arguments[0] -eq 'volume'
     $out = New-Object System.Collections.Generic.List[string]
     for ($i = 0; $i -lt $Arguments.Count; $i++) {
         $arg = [string]$Arguments[$i]
@@ -98,6 +114,9 @@ function ConvertTo-WslArguments([object[]]$Arguments) {
         $isSpec = $specFlags -contains $name
         $isPath = $pathFlags -contains $name
         if (-not ($isSpec -or $isPath)) {
+            # No other volume argument (volume name, runtime, platform, image)
+            # contains a backslash or starts with a drive.
+            if ($isVolume -and $i -ge 2 -and -not $arg.StartsWith('-')) { $arg = ConvertTo-WslFile $arg }
             $out.Add($arg)
             continue
         }
@@ -109,8 +128,8 @@ function ConvertTo-WslArguments([object[]]$Arguments) {
         }
         if ($isSpec) {
             $value = ConvertTo-WslSpec $value
-        } elseif ($value -match '^[A-Za-z]:[\\/]') {
-            $value = ConvertTo-WslPath $value
+        } else {
+            $value = ConvertTo-WslFile $value
         }
         if ($joined) {
             $out.Add("$name=$value")
