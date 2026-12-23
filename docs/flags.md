@@ -212,7 +212,7 @@ With Claude Code on Windows, press **Alt+V** to paste a screenshot or a copied i
 
 yolobox mounts its own copy of the shims into the box, so they always match the bridge, even with an older image. Set `YOLOBOX_CLIPBOARD_DEBUG=1` inside the box to log each shim invocation.
 
-Mistral Vibe copies reach the host clipboard through the same shims (text only; Vibe has no clipboard image paste on Linux). Each shim request gives up after 15 seconds when the bridge does not answer; set `YOLOBOX_CLIPBOARD_TIMEOUT` (in seconds) to change that. See [Host clipboard](/configuration#host-clipboard) for how Mistral Vibe uses it.
+Mistral Vibe copies reach the host clipboard through the same shims, and on Windows hosts Alt+V pastes images into Vibe. Each shim request gives up after 15 seconds when the bridge does not answer; set `YOLOBOX_CLIPBOARD_TIMEOUT` (in seconds) to change that. See [Host clipboard](/configuration#host-clipboard) for how Mistral Vibe uses it.
 
 ::: warning
 `--clipboard` cannot be combined with `--no-network`. It intentionally lets processes in the box read and write the host clipboard, including screenshots and other images on it.

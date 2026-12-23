@@ -156,7 +156,7 @@ When yolobox runs inside WSL (as it does on Windows), it serves the Windows clip
 
 Each shim request to the host bridge gives up after 15 seconds, so a stuck bridge cannot hang a tool forever (Mistral Vibe, for one, freezes its UI while a copy is in progress). Set `YOLOBOX_CLIPBOARD_TIMEOUT` (in seconds) to change the limit.
 
-Mistral Vibe copies (`/copy` and mouse selection) through the `wl-copy`/`xclip` shims when `--clipboard` is on. Without it, copying still works through OSC 52 in terminals that support it, and Vibe shows a harmless "install xclip" hint. Pasting text is done by the terminal (Ctrl+V or right-click). Vibe has no clipboard image paste on Linux, so there is none in the box either.
+Mistral Vibe copies (`/copy` and mouse selection) through the `wl-copy`/`xclip` shims when `--clipboard` is on. Without it, copying still works through OSC 52 in terminals that support it, and Vibe shows a harmless "install xclip" hint. Pasting text is done by the terminal (Ctrl+V or right-click). On Windows hosts, Alt+V pastes a screenshot or a copied image file into Vibe (3.2.4 or later); it needs `--clipboard` and a model that accepts images.
 
 `clipboard = true` cannot be combined with `no_network = true`.
 

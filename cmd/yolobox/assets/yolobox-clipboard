@@ -344,13 +344,62 @@ run_pbcopy() {
     clip_copy "" "$data"
 }
 
-# run_powershell answers Claude Code's one PowerShell clipboard read. On a WSL2
-# kernel Claude believes it runs in WSL, and its mouse-mode right-click paste
-# runs `powershell.exe -NoProfile -NonInteractive -Command "... Get-Clipboard
-# -Raw"`. Everything else exits 1, so callers that probe powershell.exe for
-# other work, such as Claude's image fallbacks, see it fail and move on.
+# vibe_paste TEXT_FIRST answers Mistral Vibe's clipboard script, which prints a
+# kind (files, text, image or empty) and then its payload. TEXT_FIRST=1 prefers
+# text over an image. A copied JPEG, GIF or WebP file is handed over as a file,
+# next to the images Vibe stores itself: converted to PNG, a photo easily
+# exceeds Vibe's size limit.
+vibe_paste() {
+    local targets kind ext="" out dir file data
+    if [ "$1" = "1" ]; then
+        out="$(request GET /paste "" && printf x)" || exit $?
+        out="${out%x}"
+        if [ -n "$out" ]; then
+            printf 'text\n%s\n' "$out"
+            return
+        fi
+    fi
+    targets="$(request GET /targets "")" || exit $?
+    kind="$(printf '%s\n' "$targets" | grep -m 1 '^image/')"
+    case "$kind" in
+        "")
+            printf 'empty\n'
+            return
+            ;;
+        image/jpeg) ext=jpg ;;
+        image/gif) ext=gif ;;
+        image/webp) ext=webp ;;
+    esac
+    if [ -n "$ext" ]; then
+        dir="${TMPDIR:-/tmp}/vibe-pasted-images"
+        mkdir -p "$dir" || fail "cannot create $dir"
+        file="$(mktemp "$dir/clipboard-XXXXXX.$ext")" || fail "cannot create a file in $dir"
+        if ! (request GET /paste "$kind") >"$file"; then
+            rm -f "$file"
+            exit 2
+        fi
+        printf 'files\n%s\n' "$file"
+        return
+    fi
+    newtmp data
+    (request GET /paste image/png) >"$data" || exit $?
+    printf 'image\n'
+    base64 -w 0 "$data"
+    printf '\n'
+}
+
+# run_powershell answers the PowerShell clipboard reads that tools in the box
+# run. On a WSL2 kernel they believe they run in WSL:
+#
+#   - Claude Code's mouse-mode right-click paste runs `powershell.exe
+#     -NoProfile -NonInteractive -Command "... Get-Clipboard -Raw"`.
+#   - Mistral Vibe's image paste passes a script with -EncodedCommand (base64 of
+#     UTF-16LE). It is recognized by its output format, never executed.
+#
+# Everything else exits 1, so callers that probe powershell.exe for other work,
+# such as Claude's image fallbacks, see it fail and move on.
 run_powershell() {
-    local script=""
+    local script="" encoded=0
     while [ "$#" -gt 0 ]; do
         case "$(printf "%s" "$1" | tr "[:upper:]" "[:lower:]")" in
             -command | -c)
@@ -358,9 +407,27 @@ run_powershell() {
                 script="$*"
                 break
                 ;;
+            -encodedcommand)
+                # The scripts are ASCII, so dropping NULs decodes UTF-16LE.
+                script="$(printf '%s' "${2:-}" | base64 -d 2>/dev/null | tr -d '\000')"
+                encoded=1
+                break
+                ;;
         esac
         shift
     done
+    if [ "$encoded" = "1" ]; then
+        case "$script" in
+            *"::GetFileDropList()"*"::ContainsText()"*"'image'; [Convert]::ToBase64String("*"'empty'"*)
+                case "$script" in
+                    '$text = true'* | '$text = $true'*) vibe_paste 1 ;;
+                    *) vibe_paste 0 ;;
+                esac
+                return
+                ;;
+        esac
+        fail "this encoded script is not available through the yolobox clipboard bridge" 1
+    fi
     case "$script" in
         *Get-Clipboard*)
             local out

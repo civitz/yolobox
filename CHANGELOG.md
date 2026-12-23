@@ -17,7 +17,7 @@ there is no `v0.6.0` tag in this repository.
 - Clipboard images. The container clipboard shims understand MIME types (`xclip -t TARGETS -o`, `xclip -t image/png -o`, `wl-paste --type image/png`, copying images with `-t image/png -i FILE`), and the bridge has typed endpoints. On Windows, the host side serves screenshots, images copied in apps, and a copied image file (as its own type, or converted to PNG), so Claude Code's Alt+V image paste works in the box. macOS and Linux hosts stay text-only for now.
 - `scripts/claude-clipboard-probe.sh`, run by `make smoke-test`, fails when a Claude Code update changes the clipboard behaviour yolobox relies on.
 - Added first-class Mistral Vibe support with a bundled CLI, the `yolobox vibe` shortcut (runs `vibe --auto-approve`, also in prompt mode, and passes arguments through for subcommands, explicit approval flags, and `NO_YOLO=1`), setup and `default_harness = "vibe"` integration, `--vibe-config` / `vibe_config` to sync `~/.vibe` (without `.env`, `logs/`, or trust decisions), `--copy-agent-instructions` support for `~/.vibe/AGENTS.md` and `~/.vibe/skills/`, persistent updates through `yolobox update-agents vibe` (alias `mistral-vibe`), built-in yolobox guidance and skill, and `vibe update` on the bundled copy installing the updatable user copy (Vibe's own updater cannot update the image copy).
-- With `--clipboard`, Mistral Vibe copies reach the host clipboard through the box's clipboard shims (text only; Vibe has no clipboard image paste on Linux).
+- With `--clipboard`, Mistral Vibe copies reach the host clipboard through the box's clipboard shims. On Windows hosts, Alt+V pastes a screenshot or a copied image file into Vibe (3.2.4 or later).
 
 ### Changed
 

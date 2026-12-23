@@ -17,11 +17,16 @@ type fakeHostClipboard struct {
 	images    bool   // whether the backend supports images at all
 	failWith  error  // returned by every call when set
 	lastImage string // MIME type of the last WriteImage
+	fileType  string // MIME type of a copied non-PNG image file
+	file      []byte // its contents
 }
 
 func (f *fakeHostClipboard) Targets(context.Context) ([]string, error) {
 	if f.failWith != nil {
 		return nil, f.failWith
+	}
+	if f.fileType != "" {
+		return []string{f.fileType, "image/png", "text/plain"}, nil
 	}
 	if f.image != nil {
 		return []string{"image/png", "text/plain"}, nil
@@ -47,6 +52,8 @@ func (f *fakeHostClipboard) ReadImage(_ context.Context, mime string) ([]byte, e
 		return nil, f.failWith
 	case !f.images:
 		return nil, errClipboardUnsupported
+	case f.fileType != "" && mime == f.fileType:
+		return f.file, nil
 	case f.image == nil || mime != "image/png":
 		return nil, errClipboardEmpty
 	}
